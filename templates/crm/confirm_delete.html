@@ -1,0 +1,28 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}Удалить{% endblock %}
+{% block topbar_title %}Подтверждение удаления{% endblock %}
+
+{% block content %}
+<div style="max-width: 480px;">
+  <div class="card">
+    <div class="card-body" style="text-align:center; padding:40px;">
+      <div style="font-size:2.5rem; margin-bottom:16px;">⚠</div>
+      <div style="font-size:1.1rem; color:var(--text); margin-bottom:8px; font-weight:500;">
+        Удалить {{ type }}?
+      </div>
+      <div style="color:var(--text-muted); margin-bottom:8px;">«{{ object }}»</div>
+      <div style="color:var(--text-muted); font-size:0.8rem; margin-bottom:28px;">
+        Это действие необратимо. Все связанные данные будут удалены.
+      </div>
+      <div style="display:flex; gap:12px; justify-content:center;">
+        <a href="javascript:history.back()" class="btn btn-secondary">Отмена</a>
+        <form method="post" style="display:inline;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Да, удалить</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

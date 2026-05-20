@@ -1,0 +1,177 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}{{ client.name }}{% endblock %}
+{% block topbar_title %}{{ client.name }}{% endblock %}
+{% block topbar_actions %}
+  <a href="/clients/{{ client.pk }}/edit/" class="btn btn-secondary btn-sm">✎ Редактировать</a>
+  <a href="/deals/new/?client={{ client.pk }}" class="btn btn-primary btn-sm">+ Сделка</a>
+  <a href="/tasks/new/?client={{ client.pk }}" class="btn btn-secondary btn-sm">+ Задача</a>
+{% endblock %}
+
+{% block content %}
+<!-- Client Info -->
+<div class="card" style="margin-bottom: 20px;">
+  <div class="card-body">
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="detail-label">Статус</div>
+        <div class="detail-value">
+          <span class="badge {% if client.status == 'active' %}badge-green{% elif client.status == 'prospect' %}badge-blue{% elif client.status == 'lead' %}badge-yellow{% else %}badge-gray{% endif %}">
+            {{ client.get_status_display }}
+          </span>
+        </div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Компания</div>
+        <div class="detail-value">{{ client.company|default:"—" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Телефон</div>
+        <div class="detail-value">{{ client.phone|default:"—" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Email</div>
+        <div class="detail-value">{{ client.email|default:"—" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Источник</div>
+        <div class="detail-value">{{ client.source|default:"—" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Ответственный</div>
+        <div class="detail-value">{{ client.assigned_to.username|default:"—" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Добавлен</div>
+        <div class="detail-value" style="font-family:var(--mono); font-size:0.85rem;">{{ client.created_at|date:"d.m.Y H:i" }}</div>
+      </div>
+    </div>
+    {% if client.notes %}
+    <div>
+      <div class="section-title">Заметки</div>
+      <p style="color:var(--text-dim); font-size:0.875rem; line-height:1.6;">{{ client.notes }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Deals -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Сделки ({{ deals.count }})</span>
+      <a href="/deals/new/?client={{ client.pk }}" class="btn btn-ghost btn-sm">+ добавить</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Сделка</th><th>Сумма</th><th>Стадия</th></tr>
+        </thead>
+        <tbody>
+          {% for deal in deals %}
+          <tr>
+            <td><a href="/deals/{{ deal.pk }}/">{{ deal.title }}</a></td>
+            <td style="font-family:var(--mono);">{{ deal.amount|floatformat:0 }}₸</td>
+            <td>
+              <span class="badge
+                {% if deal.stage == 'won' %}badge-green
+                {% elif deal.stage == 'lost' %}badge-red
+                {% elif deal.stage == 'negotiation' %}badge-yellow
+                {% elif deal.stage == 'proposal' %}badge-teal
+                {% else %}badge-blue{% endif %}">
+                {{ deal.get_stage_display }}
+              </span>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="empty-state">Нет сделок</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Задачи ({{ tasks.count }})</span>
+      <a href="/tasks/new/?client={{ client.pk }}" class="btn btn-ghost btn-sm">+ добавить</a>
+    </div>
+    <div class="activity-feed">
+      {% for task in tasks %}
+      <div class="activity-item {% if task.is_overdue %}overdue-row{% endif %}">
+        <div class="activity-body">
+          <div class="activity-desc">
+            {% if task.status == 'done' %}<s style="color:var(--text-muted)">{% endif %}
+            {{ task.title }}
+            {% if task.status == 'done' %}</s>{% endif %}
+          </div>
+          <div class="activity-meta">
+            <span class="badge badge-{% if task.priority == 'high' %}red{% elif task.priority == 'medium' %}yellow{% else %}gray{% endif %}">{{ task.get_priority_display }}</span>
+            {% if task.due_date %}<span>до {{ task.due_date|date:"d.m.Y" }}</span>{% endif %}
+            {% if task.is_overdue %}<span style="color:var(--danger)">ПРОСРОЧЕНО</span>{% endif %}
+          </div>
+        </div>
+        <a href="/tasks/{{ task.pk }}/toggle/" class="btn btn-ghost btn-sm">{% if task.status == 'done' %}↩{% else %}✓{% endif %}</a>
+      </div>
+      {% empty %}
+      <div class="empty-state">Нет задач</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Activity Log -->
+<div class="card" style="margin-top: 20px;">
+  <div class="card-header">
+    <span class="card-title">История активностей</span>
+  </div>
+  <div style="display:grid; grid-template-columns: 1fr 320px; gap:0;">
+    <div class="activity-feed">
+      {% for act in activities %}
+      <div class="activity-item">
+        <div class="activity-icon {{ act.activity_type }}">
+          {% if act.activity_type == 'call' %}📞{% elif act.activity_type == 'email' %}✉{% elif act.activity_type == 'meeting' %}👥{% else %}📝{% endif %}
+        </div>
+        <div class="activity-body">
+          <div class="activity-desc">{{ act.description }}</div>
+          <div class="activity-meta">
+            <span>{{ act.get_activity_type_display }}</span>
+            <span>{{ act.created_at|date:"d.m.Y H:i" }}</span>
+            {% if act.created_by %}<span>{{ act.created_by.username }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state">Нет активностей</div>
+      {% endfor %}
+    </div>
+
+    <!-- Add Activity -->
+    <div style="border-left:1px solid var(--border); padding: 20px;">
+      <div class="section-title">Добавить активность</div>
+      <form method="post" style="display:flex; flex-direction:column; gap:12px;">
+        {% csrf_token %}
+        <div class="form-group">
+          <label>Тип</label>
+          {{ activity_form.activity_type }}
+        </div>
+        <div class="form-group">
+          <label>Сделка</label>
+          {{ activity_form.deal }}
+        </div>
+        <div class="form-group">
+          <label>Описание</label>
+          {{ activity_form.description }}
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Добавить</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:16px; display:flex; gap:10px;">
+  <a href="/clients/" class="btn btn-secondary btn-sm">← Назад к клиентам</a>
+  <a href="/clients/{{ client.pk }}/delete/" class="btn btn-danger btn-sm">Удалить клиента</a>
+</div>
+{% endblock %}

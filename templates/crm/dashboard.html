@@ -1,0 +1,136 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}Дашборд{% endblock %}
+{% block topbar_title %}Обзор{% endblock %}
+{% block topbar_actions %}
+  <a href="/clients/new/" class="btn btn-primary btn-sm">+ Клиент</a>
+  <a href="/deals/new/" class="btn btn-secondary btn-sm">+ Сделка</a>
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card green">
+    <div class="stat-label">Клиентов</div>
+    <div class="stat-value">{{ clients_count }}</div>
+    <div class="stat-sub">всего в базе</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">Воронка</div>
+    <div class="stat-value">{{ total_pipeline|floatformat:0 }}₸</div>
+    <div class="stat-sub">{{ active_deals_count }} активных сделок</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">Выиграно</div>
+    <div class="stat-value">{{ won_amount|floatformat:0 }}₸</div>
+    <div class="stat-sub">закрытые сделки</div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-label">Задач сегодня</div>
+    <div class="stat-value">{{ tasks_today_count }}</div>
+    <div class="stat-sub">{% if overdue_tasks_count > 0 %}⚠ {{ overdue_tasks_count }} просрочено{% else %}всё в срок{% endif %}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Pipeline by stage -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Воронка продаж</span>
+      <a href="/deals/" class="btn btn-ghost btn-sm">все →</a>
+    </div>
+    <div class="pipeline">
+      {% with total=deals_by_stage.new|add:deals_by_stage.negotiation|add:deals_by_stage.proposal|add:deals_by_stage.won|add:deals_by_stage.lost %}
+      <div class="pipeline-row">
+        <div class="pipeline-label">Новые</div>
+        <div class="pipeline-bar-wrap"><div class="pipeline-bar" style="background:#3b82f6; width:{% if total > 0 %}{% widthratio deals_by_stage.new total 100 %}%{% else %}0%{% endif %}"></div></div>
+        <div class="pipeline-count">{{ deals_by_stage.new }}</div>
+      </div>
+      <div class="pipeline-row">
+        <div class="pipeline-label">Переговоры</div>
+        <div class="pipeline-bar-wrap"><div class="pipeline-bar" style="background:#f59e0b; width:{% if total > 0 %}{% widthratio deals_by_stage.negotiation total 100 %}%{% else %}0%{% endif %}"></div></div>
+        <div class="pipeline-count">{{ deals_by_stage.negotiation }}</div>
+      </div>
+      <div class="pipeline-row">
+        <div class="pipeline-label">Предложение</div>
+        <div class="pipeline-bar-wrap"><div class="pipeline-bar" style="background:#8b5cf6; width:{% if total > 0 %}{% widthratio deals_by_stage.proposal total 100 %}%{% else %}0%{% endif %}"></div></div>
+        <div class="pipeline-count">{{ deals_by_stage.proposal }}</div>
+      </div>
+      <div class="pipeline-row">
+        <div class="pipeline-label">Выиграно</div>
+        <div class="pipeline-bar-wrap"><div class="pipeline-bar" style="background:#00d4aa; width:{% if total > 0 %}{% widthratio deals_by_stage.won total 100 %}%{% else %}0%{% endif %}"></div></div>
+        <div class="pipeline-count">{{ deals_by_stage.won }}</div>
+      </div>
+      <div class="pipeline-row">
+        <div class="pipeline-label">Проиграно</div>
+        <div class="pipeline-bar-wrap"><div class="pipeline-bar" style="background:#ef4444; width:{% if total > 0 %}{% widthratio deals_by_stage.lost total 100 %}%{% else %}0%{% endif %}"></div></div>
+        <div class="pipeline-count">{{ deals_by_stage.lost }}</div>
+      </div>
+      {% endwith %}
+    </div>
+  </div>
+
+  <!-- Upcoming tasks -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Ближайшие задачи</span>
+      <a href="/tasks/new/" class="btn btn-ghost btn-sm">+ задача</a>
+    </div>
+    {% if upcoming_tasks %}
+    <div class="activity-feed">
+      {% for task in upcoming_tasks %}
+      <div class="activity-item">
+        <div class="activity-icon {% if task.priority == 'high' %}call{% elif task.priority == 'medium' %}email{% else %}note{% endif %}">
+          <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+        </div>
+        <div class="activity-body">
+          <div class="activity-desc">
+            <a href="/tasks/{{ task.pk }}/edit/">{{ task.title }}</a>
+          </div>
+          <div class="activity-meta">
+            {% if task.client %}<span>{{ task.client.name }}</span>{% endif %}
+            {% if task.due_date %}<span>до {{ task.due_date|date:"d.m" }}</span>{% endif %}
+            <span class="badge badge-{% if task.priority == 'high' %}red{% elif task.priority == 'medium' %}yellow{% else %}gray{% endif %}">{{ task.get_priority_display }}</span>
+          </div>
+        </div>
+        <a href="/tasks/{{ task.pk }}/toggle/" class="btn btn-ghost btn-sm">✓</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">Нет предстоящих задач</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card" style="margin-top: 20px;">
+  <div class="card-header">
+    <span class="card-title">Последние активности</span>
+  </div>
+  {% if recent_activities %}
+  <div class="activity-feed">
+    {% for act in recent_activities %}
+    <div class="activity-item">
+      <div class="activity-icon {{ act.activity_type }}">
+        {% if act.activity_type == 'call' %}📞
+        {% elif act.activity_type == 'email' %}✉
+        {% elif act.activity_type == 'meeting' %}👥
+        {% else %}📝{% endif %}
+      </div>
+      <div class="activity-body">
+        <div class="activity-desc">{{ act.description|truncatechars:80 }}</div>
+        <div class="activity-meta">
+          <a href="/clients/{{ act.client.pk }}/">{{ act.client.name }}</a>
+          <span>{{ act.get_activity_type_display }}</span>
+          <span>{{ act.created_at|date:"d.m.Y H:i" }}</span>
+          {% if act.created_by %}<span>{{ act.created_by.username }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">Нет активностей — начните работу с клиентами!</div>
+  {% endif %}
+</div>
+{% endblock %}

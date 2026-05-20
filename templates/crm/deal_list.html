@@ -1,0 +1,79 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}Сделки{% endblock %}
+{% block topbar_title %}Сделки{% endblock %}
+{% block topbar_actions %}
+  <a href="/deals/new/" class="btn btn-primary btn-sm">+ Новая сделка</a>
+{% endblock %}
+
+{% block content %}
+<form method="get" class="search-bar">
+  <div class="search-input-wrap">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    <input type="text" name="q" value="{{ q }}" class="form-input search-input" placeholder="Поиск по названию, клиенту...">
+  </div>
+  <select name="stage" class="form-select" style="width:auto;" onchange="this.form.submit()">
+    <option value="">Все стадии</option>
+    <option value="new" {% if stage == 'new' %}selected{% endif %}>Новая</option>
+    <option value="negotiation" {% if stage == 'negotiation' %}selected{% endif %}>Переговоры</option>
+    <option value="proposal" {% if stage == 'proposal' %}selected{% endif %}>Предложение</option>
+    <option value="won" {% if stage == 'won' %}selected{% endif %}>Выиграна</option>
+    <option value="lost" {% if stage == 'lost' %}selected{% endif %}>Проиграна</option>
+  </select>
+  <button type="submit" class="btn btn-secondary">Найти</button>
+  {% if q or stage %}<a href="/deals/" class="btn btn-ghost">✕ Сброс</a>{% endif %}
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Сделка</th>
+          <th>Клиент</th>
+          <th>Сумма</th>
+          <th>Стадия</th>
+          <th>Вероятность</th>
+          <th>Закрытие</th>
+          <th>Ответственный</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for deal in deals %}
+        <tr>
+          <td><a href="/deals/{{ deal.pk }}/">{{ deal.title }}</a></td>
+          <td><a href="/clients/{{ deal.client.pk }}/">{{ deal.client.name }}</a></td>
+          <td style="font-family:var(--mono); font-weight:500;">{{ deal.amount|floatformat:0 }}₸</td>
+          <td>
+            <span class="badge
+              {% if deal.stage == 'won' %}badge-green
+              {% elif deal.stage == 'lost' %}badge-red
+              {% elif deal.stage == 'negotiation' %}badge-yellow
+              {% elif deal.stage == 'proposal' %}badge-teal
+              {% else %}badge-blue{% endif %}">
+              {{ deal.get_stage_display }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="width:60px; background:var(--surface2); border-radius:2px; height:4px; overflow:hidden;">
+                <div style="width:{{ deal.probability }}%; height:100%; background:var(--accent);"></div>
+              </div>
+              <span style="font-family:var(--mono); font-size:0.75rem; color:var(--text-muted)">{{ deal.probability }}%</span>
+            </div>
+          </td>
+          <td style="font-family:var(--mono); font-size:0.8rem; color:var(--text-muted)">{{ deal.expected_close|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ deal.assigned_to.username|default:"—" }}</td>
+          <td>
+            <a href="/deals/{{ deal.pk }}/edit/" class="btn btn-ghost btn-sm">✎</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty-state">Сделок не найдено</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}Клиенты{% endblock %}
+{% block topbar_title %}Клиенты{% endblock %}
+{% block topbar_actions %}
+  <a href="/clients/new/" class="btn btn-primary btn-sm">+ Новый клиент</a>
+{% endblock %}
+
+{% block content %}
+<form method="get" class="search-bar">
+  <div class="search-input-wrap">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    <input type="text" name="q" value="{{ q }}" class="form-input search-input" placeholder="Поиск по имени, email, телефону...">
+  </div>
+  <select name="status" class="form-select" style="width:auto;" onchange="this.form.submit()">
+    <option value="">Все статусы</option>
+    <option value="lead" {% if status == 'lead' %}selected{% endif %}>Лид</option>
+    <option value="prospect" {% if status == 'prospect' %}selected{% endif %}>Потенциальный</option>
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Активный</option>
+    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Неактивный</option>
+  </select>
+  <button type="submit" class="btn btn-secondary">Найти</button>
+  {% if q or status %}<a href="/clients/" class="btn btn-ghost">✕ Сброс</a>{% endif %}
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Клиент</th>
+          <th>Компания</th>
+          <th>Телефон</th>
+          <th>Email</th>
+          <th>Статус</th>
+          <th>Ответственный</th>
+          <th>Добавлен</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for client in clients %}
+        <tr>
+          <td><a href="/clients/{{ client.pk }}/">{{ client.name }}</a></td>
+          <td>{{ client.company|default:"—" }}</td>
+          <td>{{ client.phone|default:"—" }}</td>
+          <td>{{ client.email|default:"—" }}</td>
+          <td>
+            <span class="badge
+              {% if client.status == 'active' %}badge-green
+              {% elif client.status == 'prospect' %}badge-blue
+              {% elif client.status == 'lead' %}badge-yellow
+              {% else %}badge-gray{% endif %}">
+              {{ client.get_status_display }}
+            </span>
+          </td>
+          <td>{{ client.assigned_to.username|default:"—" }}</td>
+          <td style="font-family:var(--mono); font-size:0.75rem; color:var(--text-muted)">{{ client.created_at|date:"d.m.Y" }}</td>
+          <td>
+            <a href="/clients/{{ client.pk }}/edit/" class="btn btn-ghost btn-sm">✎</a>
+            <a href="/deals/new/?client={{ client.pk }}" class="btn btn-ghost btn-sm" title="Новая сделка">+₸</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty-state">Клиентов не найдено</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

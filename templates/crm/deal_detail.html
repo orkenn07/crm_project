@@ -1,0 +1,97 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}{{ deal.title }}{% endblock %}
+{% block topbar_title %}{{ deal.title }}{% endblock %}
+{% block topbar_actions %}
+  <a href="/deals/{{ deal.pk }}/edit/" class="btn btn-secondary btn-sm">✎ Редактировать</a>
+  <a href="/tasks/new/?deal={{ deal.pk }}&client={{ deal.client.pk }}" class="btn btn-primary btn-sm">+ Задача</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-body">
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="detail-label">Клиент</div>
+        <div class="detail-value"><a href="/clients/{{ deal.client.pk }}/">{{ deal.client.name }}</a></div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Сумма</div>
+        <div class="detail-value" style="font-family:var(--mono); font-size:1.2rem; color:var(--accent)">{{ deal.amount|floatformat:0 }}₸</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Стадия</div>
+        <div class="detail-value">
+          <span class="badge {% if deal.stage == 'won' %}badge-green{% elif deal.stage == 'lost' %}badge-red{% elif deal.stage == 'negotiation' %}badge-yellow{% else %}badge-blue{% endif %}">
+            {{ deal.get_stage_display }}
+          </span>
+        </div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Вероятность</div>
+        <div class="detail-value" style="font-family:var(--mono)">{{ deal.probability }}%</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Ожидаемое закрытие</div>
+        <div class="detail-value" style="font-family:var(--mono)">{{ deal.expected_close|date:"d.m.Y"|default:"Не задано" }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="detail-label">Ответственный</div>
+        <div class="detail-value">{{ deal.assigned_to.username|default:"—" }}</div>
+      </div>
+    </div>
+    {% if deal.notes %}
+    <div class="section-title">Заметки</div>
+    <p style="color:var(--text-dim); font-size:0.875rem; line-height:1.6;">{{ deal.notes }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Задачи ({{ tasks.count }})</span></div>
+    <div class="activity-feed">
+      {% for task in tasks %}
+      <div class="activity-item">
+        <div class="activity-body">
+          <div class="activity-desc">{{ task.title }}</div>
+          <div class="activity-meta">
+            <span class="badge badge-{% if task.priority == 'high' %}red{% elif task.priority == 'medium' %}yellow{% else %}gray{% endif %}">{{ task.get_priority_display }}</span>
+            {% if task.due_date %}<span>до {{ task.due_date|date:"d.m.Y" }}</span>{% endif %}
+          </div>
+        </div>
+        <a href="/tasks/{{ task.pk }}/toggle/" class="btn btn-ghost btn-sm">{% if task.status == 'done' %}↩{% else %}✓{% endif %}</a>
+      </div>
+      {% empty %}
+      <div class="empty-state">Нет задач</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Активности ({{ activities.count }})</span></div>
+    <div class="activity-feed">
+      {% for act in activities %}
+      <div class="activity-item">
+        <div class="activity-icon {{ act.activity_type }}">
+          {% if act.activity_type == 'call' %}📞{% elif act.activity_type == 'email' %}✉{% elif act.activity_type == 'meeting' %}👥{% else %}📝{% endif %}
+        </div>
+        <div class="activity-body">
+          <div class="activity-desc">{{ act.description|truncatechars:60 }}</div>
+          <div class="activity-meta">
+            <span>{{ act.created_at|date:"d.m.Y H:i" }}</span>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state">Нет активностей</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:16px; display:flex; gap:10px;">
+  <a href="/deals/" class="btn btn-secondary btn-sm">← Назад</a>
+  <a href="/deals/{{ deal.pk }}/delete/" class="btn btn-danger btn-sm">Удалить сделку</a>
+</div>
+{% endblock %}

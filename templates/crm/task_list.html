@@ -1,0 +1,90 @@
+{% extends 'crm/base.html' %}
+
+{% block title %}Задачи{% endblock %}
+{% block topbar_title %}Задачи{% endblock %}
+{% block topbar_actions %}
+  <a href="/tasks/new/" class="btn btn-primary btn-sm">+ Новая задача</a>
+{% endblock %}
+
+{% block content %}
+<form method="get" class="search-bar">
+  <select name="status" class="form-select" style="width:auto;" onchange="this.form.submit()">
+    <option value="">Все статусы</option>
+    <option value="todo" {% if status == 'todo' %}selected{% endif %}>К выполнению</option>
+    <option value="in_progress" {% if status == 'in_progress' %}selected{% endif %}>В работе</option>
+    <option value="done" {% if status == 'done' %}selected{% endif %}>Выполнено</option>
+  </select>
+  <select name="priority" class="form-select" style="width:auto;" onchange="this.form.submit()">
+    <option value="">Все приоритеты</option>
+    <option value="high" {% if priority == 'high' %}selected{% endif %}>Высокий</option>
+    <option value="medium" {% if priority == 'medium' %}selected{% endif %}>Средний</option>
+    <option value="low" {% if priority == 'low' %}selected{% endif %}>Низкий</option>
+  </select>
+  {% if status or priority %}<a href="/tasks/" class="btn btn-ghost">✕ Сброс</a>{% endif %}
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Задача</th>
+          <th>Клиент</th>
+          <th>Приоритет</th>
+          <th>Статус</th>
+          <th>Срок</th>
+          <th>Ответственный</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in tasks %}
+        <tr class="{% if task.is_overdue %}overdue-row{% endif %}">
+          <td>
+            <a href="/tasks/{{ task.pk }}/toggle/" class="btn btn-ghost btn-sm" style="font-size:1rem;">
+              {% if task.status == 'done' %}☑{% else %}☐{% endif %}
+            </a>
+          </td>
+          <td>
+            {% if task.status == 'done' %}
+              <s style="color:var(--text-muted)">{{ task.title }}</s>
+            {% else %}
+              {{ task.title }}
+            {% endif %}
+          </td>
+          <td>
+            {% if task.client %}<a href="/clients/{{ task.client.pk }}/">{{ task.client.name }}</a>{% else %}—{% endif %}
+          </td>
+          <td>
+            <span class="badge badge-{% if task.priority == 'high' %}red{% elif task.priority == 'medium' %}yellow{% else %}gray{% endif %}">
+              {{ task.get_priority_display }}
+            </span>
+          </td>
+          <td>
+            <span class="badge badge-{% if task.status == 'done' %}green{% elif task.status == 'in_progress' %}blue{% else %}gray{% endif %}">
+              {{ task.get_status_display }}
+            </span>
+          </td>
+          <td style="font-family:var(--mono); font-size:0.8rem;">
+            {% if task.due_date %}
+              <span {% if task.is_overdue %}style="color:var(--danger)"{% endif %}>
+                {{ task.due_date|date:"d.m.Y" }}
+                {% if task.is_overdue %} ⚠{% endif %}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ task.assigned_to.username|default:"—" }}</td>
+          <td>
+            <a href="/tasks/{{ task.pk }}/edit/" class="btn btn-ghost btn-sm">✎</a>
+            <a href="/tasks/{{ task.pk }}/delete/" class="btn btn-ghost btn-sm" style="color:var(--danger)">✕</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty-state">Задач не найдено</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
